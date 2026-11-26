@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sign in | Next Base",
-  description: "Sign in or create your account with Next Base.",
+  title: "Next Base",
+  description: "Your Next Base application.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -29,6 +29,8 @@ Use your production app origin in provider settings when deploying. OAuth button
 - Google and GitHub sign-in use Better Auth OAuth.
 - OTPs are six digits, expire after 10 minutes, are stored hashed, and are limited to five verification attempts. OTP requests are rate limited.
 - `/dashboard` is protected and redirects unauthenticated visitors to the sign-in page.
+- Route groups keep sign-in at `/` under `(auth)` and the dashboard at `/dashboard` under `(protected)`.
+- The Next.js proxy redirects unauthenticated requests to `/dashboard` toward `/`; the protected layout validates the session before rendering, and the auth layout redirects signed-in visitors to `/dashboard`. These redirects apply only to the auth and protected routes.
 
 SMTP must be configured before email OTP can be sent. Better Auth will return an error if mail delivery fails; the sign-in form displays the error and allows the user to retry.
 
