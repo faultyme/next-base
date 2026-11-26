@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { LoaderCircle, Mail } from "lucide-react";
 import { FaGithub } from "react-icons/fa6";
 import { Button } from "@/components/ui/button";
@@ -16,16 +16,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 
-const emailFormSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address.").max(254),
-  name: z
-    .string()
-    .trim()
-    .max(80, "Name must be 80 characters or fewer.")
-    .refine((name) => name.length === 0 || name.length >= 2, {
-      message: "Name must be at least 2 characters.",
-    }),
-});
+const emailSchema = z
+  .string()
+  .trim()
+  .email("Enter a valid email address.")
+  .max(254);
+
+const nameSchema = z
+  .string()
+  .trim()
+  .max(80, "Name must be 80 characters or fewer.")
+  .refine((name) => name.length === 0 || name.length >= 2, {
+    message: "Name must be at least 2 characters.",
+  });
+
+const emailFormSchema = z.object({ email: emailSchema, name: nameSchema });
 
 const otpSchema = z
   .string()
@@ -54,6 +59,9 @@ function getErrorMessage(error: unknown, fallback: string) {
 
 export function AuthForm({ providers }: AuthFormProps) {
   const router = useRouter();
+  const emailRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const otpRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<"email" | "otp">("email");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -65,6 +73,33 @@ export function AuthForm({ providers }: AuthFormProps) {
     name?: string;
     otp?: string;
   }>({});
+
+  function validateEmail() {
+    const parsed = emailSchema.safeParse(email);
+    setFieldErrors((current) => ({
+      ...current,
+      email: parsed.success ? undefined : parsed.error.issues[0]?.message,
+    }));
+    return parsed.success;
+  }
+
+  function validateName() {
+    const parsed = nameSchema.safeParse(name);
+    setFieldErrors((current) => ({
+      ...current,
+      name: parsed.success ? undefined : parsed.error.issues[0]?.message,
+    }));
+    return parsed.success;
+  }
+
+  function validateOtp() {
+    const parsed = otpSchema.safeParse(otp);
+    setFieldErrors((current) => ({
+      ...current,
+      otp: parsed.success ? undefined : parsed.error.issues[0]?.message,
+    }));
+    return parsed.success;
+  }
 
   async function sendCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,6 +113,11 @@ export function AuthForm({ providers }: AuthFormProps) {
         email: errors.email?.[0],
         name: errors.name?.[0],
       });
+      if (errors.email?.length) {
+        emailRef.current?.focus();
+      } else if (errors.name?.length) {
+        nameRef.current?.focus();
+      }
       return;
     }
 
@@ -115,6 +155,7 @@ export function AuthForm({ providers }: AuthFormProps) {
     const parsedOtp = otpSchema.safeParse(otp);
     if (!parsedOtp.success) {
       setFieldErrors({ otp: parsedOtp.error.issues[0]?.message });
+      otpRef.current?.focus();
       return;
     }
 
@@ -261,9 +302,11 @@ export function AuthForm({ providers }: AuthFormProps) {
                       autoFocus
                       id="email"
                       name="email"
+                      onBlur={validateEmail}
                       onChange={(event) => setEmail(event.target.value)}
                       placeholder="you@example.com"
                       required
+                      ref={emailRef}
                       type="email"
                       value={email}
                       aria-invalid={Boolean(fieldErrors.email)}
@@ -287,8 +330,10 @@ export function AuthForm({ providers }: AuthFormProps) {
                       id="name"
                       maxLength={80}
                       name="name"
+                      onBlur={validateName}
                       onChange={(event) => setName(event.target.value)}
                       placeholder="Your name"
+                      ref={nameRef}
                       value={name}
                       aria-invalid={Boolean(fieldErrors.name)}
                       aria-describedby={
@@ -329,11 +374,13 @@ export function AuthForm({ providers }: AuthFormProps) {
                     inputMode="numeric"
                     maxLength={6}
                     name="otp"
+                    onBlur={validateOtp}
                     onChange={(event) =>
                       setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))
                     }
                     placeholder="000000"
                     required
+                    ref={otpRef}
                     type="text"
                     value={otp}
                     aria-invalid={Boolean(fieldErrors.otp)}
