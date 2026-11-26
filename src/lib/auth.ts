@@ -1,6 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { emailOTP } from "better-auth/plugins";
+import { bearer, emailOTP } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendVerificationEmail } from "@/lib/email";
@@ -45,6 +45,7 @@ export const auth = betterAuth({
   }),
   socialProviders,
   plugins: [
+    bearer(),
     emailOTP({
       otpLength: 6,
       expiresIn: 600,
